@@ -3,7 +3,6 @@
 using SPTarkov.DI.Annotations;
 using SPTarkov.Server.Core.DI;
 using SPTarkov.Server.Core.Models.Common;
-using SPTarkov.Server.Core.Models.Eft.Common;
 using SPTarkov.Server.Core.Models.Eft.Hideout;
 using SPTarkov.Server.Core.Models.Enums.Hideout;
 using SPTarkov.Server.Core.Models.Spt.Config;
@@ -12,7 +11,7 @@ using SPTarkov.Server.Core.Servers;
 namespace CratesInAirdrop;
 
 [Injectable(TypePriority = OnLoadOrder.PostSptModLoader)]
-public class CratesInAirdrop(ConfigServer configServer, DatabaseServer databaseServer, Globals globals) : IOnLoad
+public class CratesInAirdrop(ConfigServer configServer, DatabaseServer databaseServer) : IOnLoad
 {
     private readonly MongoId _otherParentTpl = new("590c745b86f7743cc433c5f2");
     private readonly List<MongoId> _otherItems = [];
@@ -66,7 +65,7 @@ public class CratesInAirdrop(ConfigServer configServer, DatabaseServer databaseS
         var idb = databaseServer.GetTables().Templates.Items;
         var hideout = databaseServer.GetTables().Hideout;
         hideout.Production.Recipes?.Add(_contrabandBoxCraft);
-
+        var globals = databaseServer.GetTables().Globals;
         foreach (var _case in _caseList)
         {
             if (!idb.TryGetValue(_case, out var item)) continue;
