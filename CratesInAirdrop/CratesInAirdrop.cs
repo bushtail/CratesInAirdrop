@@ -3,6 +3,7 @@
 using SPTarkov.DI.Annotations;
 using SPTarkov.Server.Core.DI;
 using SPTarkov.Server.Core.Models.Common;
+using SPTarkov.Server.Core.Models.Eft.Common;
 using SPTarkov.Server.Core.Models.Eft.Hideout;
 using SPTarkov.Server.Core.Models.Enums.Hideout;
 using SPTarkov.Server.Core.Models.Spt.Config;
@@ -11,7 +12,7 @@ using SPTarkov.Server.Core.Servers;
 namespace CratesInAirdrop;
 
 [Injectable(TypePriority = OnLoadOrder.PostSptModLoader)]
-public class CratesInAirdrop(ConfigServer configServer, DatabaseServer databaseServer) : IOnLoad
+public class CratesInAirdrop(ConfigServer configServer, DatabaseServer databaseServer, Globals globals) : IOnLoad
 {
     private readonly MongoId _otherParentTpl = new("590c745b86f7743cc433c5f2");
     private readonly List<MongoId> _otherItems = [];
@@ -65,6 +66,26 @@ public class CratesInAirdrop(ConfigServer configServer, DatabaseServer databaseS
         var idb = databaseServer.GetTables().Templates.Items;
         var hideout = databaseServer.GetTables().Hideout;
         hideout.Production.Recipes?.Add(_contrabandBoxCraft);
+
+        foreach (var _case in _caseList)
+        {
+            if (!idb.TryGetValue(_case, out var item)) continue;
+            if (item.Properties == null) continue;
+            var restrictionsInRaid = globals.Configuration.RestrictionsInRaid;
+            foreach (var restriction in restrictionsInRaid)
+            {
+                if (restriction.TemplateId != _case) continue;
+                if (restriction.MaxInLobby == 0)
+                {
+                    restriction.MaxInLobby = 1;
+                }
+
+                if (restriction.MaxInRaid == 0)
+                {
+                    restriction.MaxInRaid = 1;
+                }
+            }
+        }
         
         foreach (var item in idb.Where(item => item.Value.Parent == _otherParentTpl).Where(item => !_caseList.Contains(item.Key)))
         {
@@ -74,7 +95,7 @@ public class CratesInAirdrop(ConfigServer configServer, DatabaseServer databaseS
         foreach (var airdropLoot in loot.Values)
         {
             airdropLoot.ItemTypeWhitelist.Add(_otherParentTpl);
-            airdropLoot.ItemLimits.Add(_otherParentTpl, 3);
+            airdropLoot.ItemLimits.Add(_otherParentTpl, 1);
             foreach (var otherItem in _otherItems)
             {
                 airdropLoot.ItemBlacklist.Add(otherItem);
