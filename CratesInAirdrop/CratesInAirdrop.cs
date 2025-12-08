@@ -2,6 +2,7 @@
 
 using System.Reflection;
 using System.Text.Json;
+using JetBrains.Annotations;
 using SPTarkov.DI.Annotations;
 using SPTarkov.Server.Core.DI;
 using SPTarkov.Server.Core.Helpers;
@@ -13,7 +14,7 @@ using SPTarkov.Server.Core.Servers;
 
 namespace CratesInAirdrop;
 
-[Injectable(TypePriority = OnLoadOrder.PostSptModLoader)]
+[Injectable(TypePriority = OnLoadOrder.PostSptModLoader), UsedImplicitly]
 public class CratesInAirdrop(ConfigServer configServer, DatabaseServer databaseServer, ModHelper modHelper) : IOnLoad
 {
     private ModConfig? _config;

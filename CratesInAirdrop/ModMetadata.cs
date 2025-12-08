@@ -1,9 +1,11 @@
-﻿using SPTarkov.Server.Core.Models.Spt.Mod;
+﻿using JetBrains.Annotations;
+using SPTarkov.Server.Core.Models.Spt.Mod;
 using Range = SemanticVersioning.Range;
 using Version = SemanticVersioning.Version;
 
 namespace CratesInAirdrop;
 
+[UsedImplicitly]
 public record ModMetadata : AbstractModMetadata
 {
     public override string ModGuid { get; init; } = "ca.bushtail.cratesinairdrop";
