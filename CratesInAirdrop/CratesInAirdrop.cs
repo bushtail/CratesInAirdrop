@@ -5,17 +5,18 @@ using System.Text.Json;
 using JetBrains.Annotations;
 using SPTarkov.DI.Annotations;
 using SPTarkov.Server.Core.DI;
-using SPTarkov.Server.Core.Helpers;
+using SPTarkov.Server.Core.Helpers.Server;
 using SPTarkov.Server.Core.Models.Common;
 using SPTarkov.Server.Core.Models.Eft.Hideout;
+using SPTarkov.Server.Core.Models.Enums;
 using SPTarkov.Server.Core.Models.Enums.Hideout;
 using SPTarkov.Server.Core.Models.Spt.Config;
-using SPTarkov.Server.Core.Servers;
+using SPTarkov.Server.Core.Models.Spt.Tables;
 
 namespace CratesInAirdrop;
 
-[Injectable(TypePriority = OnLoadOrder.PostSptModLoader), UsedImplicitly]
-public class CratesInAirdrop(ConfigServer configServer, DatabaseServer databaseServer, ModHelper modHelper) : IOnLoad
+[Injectable(TypePriority = OnLoadOrder.PostLoad + 1), UsedImplicitly]
+public class CratesInAirdrop(TemplateTable templateTable, AirdropConfig airdropConfig, HideoutTable hideoutTable, GlobalTable globalTable, ModHelper modHelper) : IOnLoad
 {
     private ModConfig? _config;
     private readonly JsonSerializerOptions _options = new() { WriteIndented = true };
@@ -65,7 +66,7 @@ public class CratesInAirdrop(ConfigServer configServer, DatabaseServer databaseS
         ProductionLimitCount = 0
     };
     
-    public Task OnLoad()
+    public Task OnLoadAsync(CancellationToken cancellationToken)
     {
         var pathToMod = modHelper.GetAbsolutePathToModFolder(Assembly.GetExecutingAssembly());
         var configPath = Path.Combine(pathToMod, "config.json");
@@ -75,20 +76,17 @@ public class CratesInAirdrop(ConfigServer configServer, DatabaseServer databaseS
             File.WriteAllText(configPath, json);
         }
         _config = modHelper.GetJsonDataFromFile<ModConfig>(pathToMod, "config.json");
-        var airdropConfig = configServer.GetConfig<AirdropConfig>();
         var loot = airdropConfig.Loot;
-        var idb = databaseServer.GetTables().Templates.Items;
-        var hideout = databaseServer.GetTables().Hideout;
-        hideout.Production.Recipes?.Add(_contrabandBoxCraft);
-        var globals = databaseServer.GetTables().Globals;
-        foreach (var _case in _caseList)
+        var idb = templateTable.Items;
+        hideoutTable.Production.Recipes?.Add(_contrabandBoxCraft);
+        foreach (var caseItem in _caseList)
         {
-            if (!idb.TryGetValue(_case, out var item)) continue;
+            if (!idb.TryGetValue(caseItem, out var item)) continue;
             if (item.Properties == null) continue;
-            var restrictionsInRaid = globals.Configuration.RestrictionsInRaid;
+            var restrictionsInRaid = globalTable.Configuration.RestrictionsInRaid;
             foreach (var restriction in restrictionsInRaid)
             {
-                if (restriction.TemplateId != _case) continue;
+                if (restriction.TemplateId != caseItem) continue;
                 if (restriction.MaxInLobby == 0)
                 {
                     restriction.MaxInLobby = _config!.AmountInInventory;
